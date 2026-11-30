@@ -1,0 +1,107 @@
+{
+  "name": "@cocofhu/dsh-cloud-infra",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness plugin: call cloud provider OpenAPIs (Tencent Cloud first) from the conversation, with DSH approval for writes and Cloud View visualizations",
+  "homepage": "https://github.com/cocofhu/dsh-cloud-infra#readme",
+  "bugs": {
+    "url": "https://github.com/cocofhu/dsh-cloud-infra/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cocofhu/dsh-cloud-infra.git"
+  },
+  "type": "module",
+  "main": "lib/host.js",
+  "exports": {
+    ".": "./lib/host.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "lib",
+    "!lib/tests",
+    "!lib/design-page",
+    "cordis.patch.yml",
+    "README.md",
+    "locale",
+    "docs/plugin-detail.md"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cloud",
+    "tencentcloud"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=22.19",
+    "dsh": ">=0.2.2-rc.1 <0.3.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build-api-index.ts && node scripts/build-client.ts",
+    "build:host": "tsc -p tsconfig.json",
+    "build:index": "node scripts/build-api-index.ts",
+    "build:client": "node scripts/build-client.ts",
+    "design": "npm run build && node scripts/serve-design.ts",
+    "prepack": "npm run build",
+    "test": "npm run build && node --test \"lib/tests/**/*.test.js\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.client.json && tsc -p tsconfig.scripts.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-credentials": "*",
+    "@deepseek-ai/dsh-error": "*",
+    "@deepseek-ai/dsh-tools": "*",
+    "@deepseek-ai/schemastery": "*",
+    "react": "^18.2.0"
+  },
+  "dependencies": {
+    "tencentcloud-sdk-nodejs-common": "^4.1.220"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "^4.1.0",
+    "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-credentials": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-error": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-tool-executor-native": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.3",
+    "@deepseek-ai/schemastery": "^3.19.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "echarts": "^6.1.0",
+    "esbuild": "^0.28.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tencentcloud-sdk-nodejs": "^4.1.344",
+    "tencentcloud-sdk-nodejs-intl-en": "^3.0.1471",
+    "typescript": "^5.9.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}
