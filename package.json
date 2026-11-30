@@ -1,6 +1,6 @@
 {
   "name": "cloud-infra-for-dsh",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DeepSeek Harness plugin: call cloud provider OpenAPIs (Tencent Cloud first) from the conversation, with DSH approval for writes and Cloud View visualizations",
   "homepage": "https://github.com/Tencent/cloud-infra-for-dsh#readme",
   "bugs": {
