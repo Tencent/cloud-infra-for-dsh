@@ -135,7 +135,7 @@ test('tool views render call and view results; apply registers slots', () => {
   assert.deepEqual(registered.map((r) => `${String(r.name)}:${String(r.key)}`), [
     'tool.call.toolview:cloud_call', 'tool.call.toolview:cloud_visualize',
     'tool.call.toolview:cloud_api_search', 'tool.call.toolview:cloud_api_describe', 'tool.call.toolview:cloud_result', 'tool.call.toolview:cloud_accounts',
-    'plugins.bundle.config:@cocofhu/dsh-cloud-infra',
+    'plugins.bundle.config:cloud-infra-for-dsh',
   ])
 })
 

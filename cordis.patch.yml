@@ -1,4 +1,4 @@
 - insert:
     - id: cloud-infra
-      name: '@cocofhu/dsh-cloud-infra'
+      name: 'cloud-infra-for-dsh'
       config: {}

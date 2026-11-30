@@ -34,7 +34,7 @@ export function apply(ctx: ClientContext): void {
   slots.inject('plugins.bundle.config', () => slots.register({ name: 'plugins.bundle.config', id: 'cloud-infra-accounts', key: PACKAGE_NAME }, BundleConfig))
 }
 
-const PACKAGE_NAME = '@cocofhu/dsh-cloud-infra'
+const PACKAGE_NAME = 'cloud-infra-for-dsh'
 
 /** Loads only where DSH provides its locale service; until then texts use the browser language. */
 const localePlugin = {

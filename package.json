@@ -1,14 +1,14 @@
 {
-  "name": "@cocofhu/dsh-cloud-infra",
+  "name": "cloud-infra-for-dsh",
   "version": "0.1.0",
   "description": "DeepSeek Harness plugin: call cloud provider OpenAPIs (Tencent Cloud first) from the conversation, with DSH approval for writes and Cloud View visualizations",
-  "homepage": "https://github.com/cocofhu/dsh-cloud-infra#readme",
+  "homepage": "https://github.com/Tencent/cloud-infra-for-dsh#readme",
   "bugs": {
-    "url": "https://github.com/cocofhu/dsh-cloud-infra/issues"
+    "url": "https://github.com/Tencent/cloud-infra-for-dsh/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cocofhu/dsh-cloud-infra.git"
+    "url": "git+https://github.com/Tencent/cloud-infra-for-dsh.git"
   },
   "type": "module",
   "main": "lib/host.js",

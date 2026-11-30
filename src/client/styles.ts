@@ -1,4 +1,4 @@
-export const STYLE_ID = 'dsh-cloud-infra-style'
+export const STYLE_ID = 'cloud-infra-for-dsh-style'
 
 /** Colors for every plugin surface and the ECharts theme, light and dark. */
 export const TOKENS_LIGHT = `--ci-primary:#006eff;--ci-text:rgba(0,0,0,0.9);--ci-strong:#000;--ci-label:rgba(0,0,0,0.4);--ci-weak:rgba(0,0,0,0.25);

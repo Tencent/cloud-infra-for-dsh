@@ -236,7 +236,7 @@ function App() {
       <div className="dp-body">
         <header className="dp-head">
           <h2>组件设计页</h2>
-          <span className="dp-sub">@cocofhu/dsh-cloud-infra · {SAMPLES.length} 个示例</span>
+          <span className="dp-sub">cloud-infra-for-dsh · {SAMPLES.length} 个示例</span>
           <span className="dp-grow" />
           <Button onClick={() => setDark(!dark)}>{dark ? '切换亮色' : '切换暗色'}</Button>
         </header>

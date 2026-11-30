@@ -1,8 +1,8 @@
-# dsh-cloud-infra 设计
+# cloud-infra-for-dsh 设计
 
 DeepSeek Harness（DSH）插件：让 Agent 在对话中调用云厂商的 OpenAPI，并用内置的可视化组件展示结果。v1 先支持腾讯云，抽象层面向多云。
 
-- 包名：`@cocofhu/dsh-cloud-infra`
+- 包名：`cloud-infra-for-dsh`
 - 目标 DSH：`>=0.2.2-rc.1 <0.3.0`（developer preview，按 rc 版本跟进）
 - 运行时：Node `>=22.19`，Host 侧 TypeScript，Client 侧 TSX
 
@@ -67,7 +67,7 @@ DeepSeek Harness（DSH）插件：让 Agent 在对话中调用云厂商的 OpenA
 ## 3. 包结构
 
 ```
-dsh-cloud-infra/
+cloud-infra-for-dsh/
   package.json            dsh.bundle + dsh.client 声明
   cordis.patch.yml        默认插入一行插件配置
   scripts/
@@ -384,7 +384,7 @@ const registry = new Map<string, ViewComponent<any>>()
 
 ## 10. 设置卡片与 Host 接口
 
-- 卡片注册到 `plugins.bundle.config`，key 为包名，显示在「插件 → @cocofhu/dsh-cloud-infra」页面里。`plugins.item` 是官方设置页专用的插槽，第三方插件不应占用。卡片提供：
+- 卡片注册到 `plugins.bundle.config`，key 为包名，显示在「插件 → cloud-infra-for-dsh」页面里。`plugins.item` 是官方设置页专用的插槽，第三方插件不应占用。卡片提供：
   - 账号列表：来源、默认地域、只读标记、凭据的脱敏预览。
   - 新增、编辑、删除账号，以及导入 tccli profile。
   - “测试连接”按钮，腾讯云调用 `sts:GetCallerIdentity`。
@@ -422,7 +422,7 @@ const registry = new Map<string, ViewComponent<any>>()
 - `package.json` 声明 `dsh.bundle.patch`、`dsh.client`（`platform: 'web'`、`inject: ['@deepseek-ai/dsh-client-runtime', '@deepseek-ai/dsh-client-ui-slots', '@deepseek-ai/dsh-client-ui-plugin-manager']`），以及 `exports["./client"]`。
 - 组件设计页：`src/design/page.tsx` 单独打包到 `lib/design-page/`（ESM，自带 React，ECharts 拆成懒加载 chunk）。浏览器构建里把 `@deepseek-ai/dsh-tools` 换成只导出 `ToolArgsError` 的小模块，这样示例能直接走真实的 `validateView` 和 `compileView`。Host 用前缀路由 `/cloud-infra/design` 提供静态文件，`pnpm design` 也可以脱离 DSH 单独运行。设计页打包了 React，而 LICENSE 的第三方声明里没有它，所以 `package.json` 的 `files` 排除了 `lib/design-page/`：只有本地构建（`link:` 安装或 `pnpm design`）才有这个页面，npm 安装的版本访问该路由返回 404。
 - 产物大小：`client.js` 约 45KB（gzip 约 15KB），`client.echarts.js` 约 600KB。构建时还会额外打一个 Node 可加载的 `lib/tests/client-under-test.cjs`，供服务端渲染测试使用，不随包发布。
-- 安装：`dsh plugin --profile web add @cocofhu/dsh-cloud-infra`。
+- 安装：`dsh plugin --profile web add cloud-infra-for-dsh`。
 
 ## 13. 测试策略
 

@@ -1,4 +1,4 @@
-# dsh-cloud-infra
+# cloud-infra-for-dsh
 
 DeepSeek Harness 插件：在对话中调用云厂商 OpenAPI。目前支持腾讯云全部产品（263 个产品、16,037 个 Action），写操作走 DSH 自带的审批，查询结果可以用内置的 Cloud View 组件（表格、图表、统计卡片等）展示。
 
@@ -19,11 +19,11 @@ Cloud View 只有 5 种组件，按 `items` 顺序从上到下排列：`stats`�
 
 ## 配置
 
-账号可以在 DSH Web 的「插件 → @cocofhu/dsh-cloud-infra」页面里管理（新增、编辑、删除、测试连接、导入 tccli profile），也可以直接写在 profile 里：
+账号可以在 DSH Web 的「插件 → cloud-infra-for-dsh」页面里管理（新增、编辑、删除、测试连接、导入 tccli profile），也可以直接写在 profile 里：
 
 ```yaml
 - id: cloud-infra
-  name: '@cocofhu/dsh-cloud-infra'
+  name: 'cloud-infra-for-dsh'
   config:
     accounts:
       - id: prod
