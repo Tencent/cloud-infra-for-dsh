@@ -51,26 +51,22 @@ export async function dispatch(deps: ApiDeps, method: string, body: Record<strin
       return state(deps)
     case 'accounts.save': {
       const save = writer(deps)
-      const account = parseAccount(body.account)
       const originalId = typeof body.originalId === 'string' ? body.originalId : undefined
       const list = rt.accounts.list()
-      if (list.some((a) => a.provider === account.provider && a.id === account.id && a.id !== originalId)) {
+      const parsed = parseAccount(body.account)
+      if (!parsed.label) throw new HttpError(400, 'account name is required')
+      const account = { ...parsed, id: originalId ?? (parsed.id || nextAccountId(list, parsed.provider)) }
+      if (!ACCOUNT_ID_PATTERN.test(account.id)) throw new HttpError(400, `invalid account id "${account.id}"`)
+      if (!originalId && list.some((a) => a.provider === account.provider && a.id === account.id)) {
         throw new HttpError(409, `account "${account.id}" already exists`)
       }
       const secret = parseSecret(body.secret)
-      if (account.source === 'store') {
-        if (secret) await tencentCredentials.save(account.id, secret)
-        else if (originalId && originalId !== account.id) {
-          throw new HttpError(400, 'renaming a stored account needs the SecretId/SecretKey again')
-        }
-      }
-      const next = originalId
+      if (account.source === 'store' && secret) await tencentCredentials.save(account.id, secret)
+      const next = list.some((a) => a.provider === account.provider && a.id === originalId)
         ? list.map((a) => (a.provider === account.provider && a.id === originalId ? account : a))
         : [...list, account]
-      if (originalId && !list.some((a) => a.id === originalId)) next.push(account)
       await save(next)
       rt.accounts.replace(next)
-      if (originalId && originalId !== account.id) await tencentCredentials.remove(originalId).catch(() => undefined)
       return state(deps)
     }
     case 'accounts.remove': {
@@ -83,7 +79,8 @@ export async function dispatch(deps: ApiDeps, method: string, body: Record<strin
       const next = list.filter((a) => a !== target)
       await save(next)
       rt.accounts.replace(next)
-      if (target.source === 'store') await tencentCredentials.remove(id).catch(() => undefined)
+      // Ids are reused after deletion, so a secret left from an earlier `store` source must not survive.
+      await tencentCredentials.remove(id).catch(() => undefined)
       return state(deps)
     }
     case 'accounts.test': {
@@ -120,11 +117,21 @@ function writer(deps: ApiDeps): (accounts: AccountConfig[]) => Promise<void> {
   return save
 }
 
+/** Internal ids are generated so users only ever name accounts through `label`. */
+function nextAccountId(list: readonly AccountConfig[], provider: string): string {
+  const taken = new Set(list.filter((a) => a.provider === provider).map((a) => a.id))
+  if (!taken.has(provider)) return provider
+  let n = 2
+  while (taken.has(`${provider}-${n}`)) n++
+  return `${provider}-${n}`
+}
+
+/** An empty id is allowed: `accounts.save` generates one. */
 export function parseAccount(raw: unknown): AccountConfig {
   if (!raw || typeof raw !== 'object') throw new HttpError(400, 'account is required')
   const a = raw as Record<string, unknown>
   const id = String(a.id ?? '').trim()
-  if (!ACCOUNT_ID_PATTERN.test(id) || id.length > 40) throw new HttpError(400, 'account id must match [a-z][a-z0-9-]* (max 40 chars)')
+  if (id && (!ACCOUNT_ID_PATTERN.test(id) || id.length > 40)) throw new HttpError(400, 'account id must match [a-z][a-z0-9-]* (max 40 chars)')
   const provider = String(a.provider ?? 'tencent')
   if (provider !== 'tencent') throw new HttpError(400, `unsupported provider "${provider}"`)
   const source = a.source === 'tccli' ? 'tccli' : 'store'

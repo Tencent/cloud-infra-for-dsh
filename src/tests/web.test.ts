@@ -38,19 +38,23 @@ test('parseAccount normalizes and rejects bad input', () => {
     id: 'prod', provider: 'tencent', source: 'tccli', defaultRegion: 'ap-guangzhou', readonly: true, tccliProfile: 'default',
   })
   assert.throws(() => parseAccount({ id: 'Prod' }), /account id/)
+  assert.equal(parseAccount({ label: '生产' }).id, '')
   assert.throws(() => parseAccount({ id: 'p', provider: 'aws' }), /unsupported provider/)
   assert.throws(() => parseAccount({ id: 'p', defaultRegion: 'guangzhou!' }), /invalid region/)
   assert.throws(() => parseAccount({ id: 'p', source: 'tccli', tccliProfile: '../x' }), /invalid tccli profile/)
 })
 
-test('accounts save, rename, test and remove through dispatch', async () => {
+test('accounts save, edit, test and remove through dispatch', async () => {
   const { d, rt, saved } = await deps()
   const empty = await dispatch(d, 'state', {}) as { accounts: unknown[]; tccliProfiles: { name: string }[]; writable: boolean }
   assert.deepEqual(empty.accounts, [])
   assert.deepEqual(empty.tccliProfiles.map((p) => p.name), ['default'])
   assert.equal(empty.writable, true)
 
-  await dispatch(d, 'accounts.save', { account: { id: 'prod', defaultRegion: 'ap-guangzhou' }, secret: { secretId: 'AKIDabcdefgh1234', secretKey: 'secretkey1234' } })
+  await assert.rejects(dispatch(d, 'accounts.save', { account: { label: '  ', source: 'tccli' } }), /account name is required/)
+  assert.deepEqual(rt.accounts.list(), [])
+
+  await dispatch(d, 'accounts.save', { account: { id: 'prod', label: 'Prod', defaultRegion: 'ap-guangzhou' }, secret: { secretId: 'AKIDabcdefgh1234', secretKey: 'secretkey1234' } })
   assert.ok(rt.store.records.has(storeKey('prod')))
   assert.deepEqual(saved.at(-1)?.map((a) => a.id), ['prod'])
   const state = await dispatch(d, 'state', {}) as { accounts: { id: string; credential: { configured: boolean; masked?: string } }[] }
@@ -58,11 +62,25 @@ test('accounts save, rename, test and remove through dispatch', async () => {
   assert.equal(state.accounts[0]?.credential.masked, 'AKID****1234')
   assert.doesNotMatch(JSON.stringify(state), /secretkey1234/)
 
-  await assert.rejects(dispatch(d, 'accounts.save', { account: { id: 'prod' } }), /already exists/)
-  await assert.rejects(dispatch(d, 'accounts.save', { account: { id: 'x' }, secret: { secretId: 'bad id', secretKey: 'k' } }), /malformed/)
-  await assert.rejects(dispatch(d, 'accounts.save', { account: { id: 'prod2' }, originalId: 'prod' }), /needs the SecretId/)
+  await assert.rejects(dispatch(d, 'accounts.save', { account: { id: 'prod', label: 'Prod' } }), /already exists/)
+  await assert.rejects(dispatch(d, 'accounts.save', { account: { id: 'x', label: 'X' }, secret: { secretId: 'bad id', secretKey: 'k' } }), /malformed/)
 
-  await dispatch(d, 'accounts.save', { account: { id: 'local', source: 'tccli' } })
+  await dispatch(d, 'accounts.save', { account: { label: '生产', defaultRegion: 'ap-shanghai' }, originalId: 'prod' })
+  assert.deepEqual(rt.accounts.list().map((a) => [a.id, a.label, a.defaultRegion]), [['prod', '生产', 'ap-shanghai']])
+  assert.ok(rt.store.records.has(storeKey('prod')))
+
+  await dispatch(d, 'accounts.save', { account: { label: '测试', source: 'tccli' } })
+  await dispatch(d, 'accounts.save', { account: { label: '测试 2', source: 'tccli' } })
+  assert.deepEqual(rt.accounts.list().map((a) => a.id), ['prod', 'tencent', 'tencent-2'])
+  await dispatch(d, 'accounts.remove', { id: 'tencent' })
+  await dispatch(d, 'accounts.remove', { id: 'tencent-2' })
+
+  await dispatch(d, 'accounts.save', { account: { label: '旧', source: 'store' }, secret: { secretId: 'AKIDoldoldold1234', secretKey: 'oldsecretkey1234' } })
+  await dispatch(d, 'accounts.save', { account: { label: '旧', source: 'tccli' }, originalId: 'tencent' })
+  await dispatch(d, 'accounts.remove', { id: 'tencent' })
+  assert.ok(!rt.store.records.has(storeKey('tencent')), 'a reused id must not inherit an orphaned secret')
+
+  await dispatch(d, 'accounts.save', { account: { id: 'local', label: '本机', source: 'tccli' } })
   const test = await dispatch(d, 'accounts.test', { id: 'local' }) as { test: { ok: boolean; identity?: string } }
   assert.equal(test.test.ok, true, JSON.stringify(test))
 
@@ -74,7 +92,7 @@ test('accounts save, rename, test and remove through dispatch', async () => {
 
 test('writes fail clearly without the settings service', async () => {
   const { d } = await deps({ writable: false })
-  await assert.rejects(dispatch(d, 'accounts.save', { account: { id: 'p', source: 'tccli' } }), /settings service is not available/)
+  await assert.rejects(dispatch(d, 'accounts.save', { account: { id: 'p', label: 'P', source: 'tccli' } }), /settings service is not available/)
 })
 
 test('http handler requires POST, JSON and same origin', async () => {

@@ -223,6 +223,8 @@ accounts:
     tccliProfile: default
 ```
 
+`id` 是插件内部标识（模型调用时的 `account` 参数、凭据 key），不是云厂商的账号 ID。设置卡片不让用户填写它：新增账号时由服务端按 `tencent`、`tencent-2`… 生成，编辑时保持不变。设置卡片里 `label`（账号名称）必填，界面上只显示它；手写 profile 未填 `label` 时才退回显示 `id`。手写 profile 时仍可自定义 `id`。
+
 ### 6.2 凭据来源
 
 | 来源 | 存储位置 | 说明 |

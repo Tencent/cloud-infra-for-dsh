@@ -15,6 +15,7 @@ function runtime(): Runtime {
     accounts: [
       { id: 'prod', provider: 'tencent', source: 'store', readonly: true, defaultRegion: 'ap-guangzhou' },
       { id: 'dev', provider: 'tencent', source: 'store' },
+      { id: 'tencent-2', provider: 'tencent', label: '测试环境', source: 'store' },
     ],
   })
   const accounts = new AccountRegistry()
@@ -47,6 +48,15 @@ test('writes ask with a redacted summary', () => {
   assert.equal(zh, '⚠ 高危操作 · 将实例操作系统的密码重置为用户指定的密码（cvm.ResetInstancesPassword，账号 dev，地域 ap-shanghai）\n'
     + '· 一个或多个待操作的实例ID：ins-1\n· 重置后的实例登录密码：******')
   assert.match(decision.displayReason?.en ?? '', /^⚠ HIGH-RISK · Reset the password of the operating system instances to a user-specified password \(cvm.ResetInstancesPassword, account dev, region ap-shanghai\)\n· Instance ID\(s\): ins-1\n· Login password of the instance: \*{6}$/)
+})
+
+test('approval text names the account by its label', () => {
+  const decision = decide(runtime(), exec({ account: 'tencent-2', service: 'cvm', action: 'RunInstances' }))
+  assert.equal(decision?.kind, 'ask')
+  if (decision?.kind !== 'ask') return
+  assert.match(decision.displayReason?.zh ?? '', /cvm\.RunInstances，账号 测试环境/)
+  assert.match(decision.displayReason?.en ?? '', /cvm\.RunInstances, account 测试环境/)
+  assert.doesNotMatch(decision.displayReason?.zh ?? '', /tencent-2/)
 })
 
 test('writes on read-only accounts are denied before approval', () => {

@@ -27,7 +27,6 @@ interface State {
 
 interface Draft {
   originalId?: string
-  id: string
   label: string
   source: 'store' | 'tccli'
   defaultRegion: string
@@ -37,7 +36,7 @@ interface Draft {
   secretKey: string
 }
 
-const EMPTY: Draft = { id: '', label: '', source: 'store', defaultRegion: 'ap-guangzhou', readonly: false, tccliProfile: 'default', secretId: '', secretKey: '' }
+const EMPTY: Draft = { label: '', source: 'store', defaultRegion: 'ap-guangzhou', readonly: false, tccliProfile: 'default', secretId: '', secretKey: '' }
 
 export async function api<T = Record<string, unknown>>(method: string, payload: Record<string, unknown> = {}): Promise<T> {
   const res = await fetch(API_ROUTE, {
@@ -69,7 +68,7 @@ export function SettingsCard() {
     if (!draft) return
     setBusy(true); setError('')
     try {
-      const account = { id: draft.id.trim(), provider: 'tencent', label: draft.label, source: draft.source, defaultRegion: draft.defaultRegion, readonly: draft.readonly, tccliProfile: draft.tccliProfile }
+      const account = { provider: 'tencent', label: draft.label, source: draft.source, defaultRegion: draft.defaultRegion, readonly: draft.readonly, tccliProfile: draft.tccliProfile }
       const secret = draft.source === 'store' && (draft.secretId || draft.secretKey) ? { secretId: draft.secretId, secretKey: draft.secretKey } : undefined
       setState(await api<State>('accounts.save', { account, secret, originalId: draft.originalId }))
       setDraft(null)
@@ -81,7 +80,7 @@ export function SettingsCard() {
   }
 
   const remove = async (a: AccountView) => {
-    if (!window.confirm(`${t('confirm.delete', { id: a.id })}${a.source === 'store' ? t('confirm.deleteSecret') : ''}`)) return
+    if (!window.confirm(`${t('confirm.delete', { id: a.label || a.id })}${a.source === 'store' ? t('confirm.deleteSecret') : ''}`)) return
     setBusy(true); setError('')
     try { setState(await api<State>('accounts.remove', { id: a.id, provider: a.provider })) } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
@@ -96,14 +95,14 @@ export function SettingsCard() {
     }
   }
 
-  const edit = (a: AccountView) => setDraft({ ...EMPTY, originalId: a.id, id: a.id, label: a.label ?? '', source: a.source, defaultRegion: a.defaultRegion ?? '', readonly: a.readonly, tccliProfile: a.tccliProfile ?? 'default' })
+  const edit = (a: AccountView) => setDraft({ ...EMPTY, originalId: a.id, label: a.label ?? '', source: a.source, defaultRegion: a.defaultRegion ?? '', readonly: a.readonly, tccliProfile: a.tccliProfile ?? 'default' })
   const unusedProfiles = state?.tccliProfiles.filter((p) => !state.accounts.some((a) => a.source === 'tccli' && (a.tccliProfile ?? 'default') === p.name)) ?? []
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d))
 
   const columns: Column<AccountView>[] = [
     {
       key: 'id', header: t('col.account'),
-      render: (a) => <><Text theme="strong">{a.id}</Text>{a.label ? <Text theme="label"> · {a.label}</Text> : null}</>,
+      render: (a) => <Text theme="strong">{a.label || a.id}</Text>,
     },
     {
       key: 'source', header: t('col.credential'),
@@ -152,10 +151,7 @@ export function SettingsCard() {
           ) : null}
           {draft ? (
             <div className="ci-form">
-              <Field label={t('form.id')} required>
-                <Input value={draft.id} placeholder="prod" onChange={(v) => set({ id: v })} />
-              </Field>
-              <Field label={t('form.label')}>
+              <Field label={t('form.label')} required>
                 <Input value={draft.label} placeholder={t('form.labelPlaceholder')} onChange={(v) => set({ label: v })} />
               </Field>
               <Field label={t('form.region')}>
@@ -184,7 +180,7 @@ export function SettingsCard() {
                 <Checkbox checked={draft.readonly} onChange={(v) => set({ readonly: v })}>{t('form.readonly')}</Checkbox>
               </Field>
               <div className="ci-btns ci-form-actions">
-                <Button kind="primary" loading={busy} disabled={!draft.id.trim()} onClick={() => void save()}>{t('form.save')}</Button>
+                <Button kind="primary" loading={busy} disabled={!draft.label.trim()} onClick={() => void save()}>{t('form.save')}</Button>
                 <Button disabled={busy} onClick={() => setDraft(null)}>{t('form.cancel')}</Button>
               </div>
             </div>
@@ -192,7 +188,7 @@ export function SettingsCard() {
             <div className="ci-btns">
               <Button kind="primary" onClick={() => setDraft({ ...EMPTY })}>{t('form.add')}</Button>
               {unusedProfiles.map((p) => (
-                <Button key={p.name} onClick={() => setDraft({ ...EMPTY, id: p.name.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^[^a-z]+/, 'tc-') || 'tccli', source: 'tccli', tccliProfile: p.name, defaultRegion: p.region ?? '' })}>
+                <Button key={p.name} onClick={() => setDraft({ ...EMPTY, label: p.name, source: 'tccli', tccliProfile: p.name, defaultRegion: p.region ?? '' })}>
                   {t('form.import', { name: p.name })}
                 </Button>
               ))}

@@ -114,7 +114,7 @@ function displayText(rt: Runtime, call: ResolvedCall, lang: Lang): string {
   }
   const docs = actionDocs(catalog, call, lang)
   const target = `${request.service}.${request.action}`
-  const where = [target, `${text.account} ${account.id}`, request.region ? `${text.region} ${request.region}` : ''].filter(Boolean).join(text.sep)
+  const where = [target, `${text.account} ${account.label || account.id}`, request.region ? `${text.region} ${request.region}` : ''].filter(Boolean).join(text.sep)
   const level = LEVEL_TEXT[call.risk as keyof typeof LEVEL_TEXT][lang]
   const title = docs.summary ? `${level} · ${docs.summary}${text.paren(where)}` : `${level} · ${where}`
   return [title, ...paramLines(docs, call, lang).map((l) => `· ${l}`)].join('\n')
