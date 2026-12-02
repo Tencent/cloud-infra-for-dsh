@@ -3,6 +3,17 @@ import type { AccountConfig } from './types.js'
 
 export const ACCOUNT_ID_PATTERN = /^[a-z][a-z0-9-]*$/
 
+const DEFAULT_LABEL = '默认账号'
+
+/** Name for an account saved without a note: the first free one of 默认账号, 默认账号1, 默认账号2… */
+export function nextDefaultLabel(accounts: readonly Pick<AccountConfig, 'label'>[]): string {
+  const taken = new Set(accounts.map((a) => a.label))
+  if (!taken.has(DEFAULT_LABEL)) return DEFAULT_LABEL
+  let n = 1
+  while (taken.has(`${DEFAULT_LABEL}${n}`)) n++
+  return `${DEFAULT_LABEL}${n}`
+}
+
 /** Holds the live account list; settings changes replace it in place. */
 export class AccountRegistry {
   private accounts: AccountConfig[] = []

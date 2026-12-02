@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { ACCOUNT_ID_PATTERN } from '../core/accounts.js'
+import { ACCOUNT_ID_PATTERN, nextDefaultLabel } from '../core/accounts.js'
 import type { AccountConfig, AccountInfo, Secret } from '../core/types.js'
 import type { TencentCredentials, TccliProfile } from '../providers/tencent/credentials.js'
 import type { Runtime } from '../runtime.js'
@@ -54,8 +54,8 @@ export async function dispatch(deps: ApiDeps, method: string, body: Record<strin
       const originalId = typeof body.originalId === 'string' ? body.originalId : undefined
       const list = rt.accounts.list()
       const parsed = parseAccount(body.account)
-      if (!parsed.label) throw new HttpError(400, 'account name is required')
-      const account = { ...parsed, id: originalId ?? (parsed.id || nextAccountId(list, parsed.provider)) }
+      const label = parsed.label || nextDefaultLabel(list.filter((a) => !(a.provider === parsed.provider && a.id === originalId)))
+      const account = { ...parsed, label, id: originalId ?? (parsed.id || nextAccountId(list, parsed.provider)) }
       if (!ACCOUNT_ID_PATTERN.test(account.id)) throw new HttpError(400, `invalid account id "${account.id}"`)
       if (!originalId && list.some((a) => a.provider === account.provider && a.id === account.id)) {
         throw new HttpError(409, `account "${account.id}" already exists`)

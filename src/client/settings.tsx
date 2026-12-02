@@ -151,9 +151,6 @@ export function SettingsCard() {
           ) : null}
           {draft ? (
             <div className="ci-form">
-              <Field label={t('form.label')} required>
-                <Input value={draft.label} placeholder={t('form.labelPlaceholder')} onChange={(v) => set({ label: v })} />
-              </Field>
               <Field label={t('form.region')}>
                 <Input value={draft.defaultRegion} placeholder="ap-guangzhou" onChange={(v) => set({ defaultRegion: v })} />
               </Field>
@@ -179,8 +176,15 @@ export function SettingsCard() {
               <Field label={t('form.permission')}>
                 <Checkbox checked={draft.readonly} onChange={(v) => set({ readonly: v })}>{t('form.readonly')}</Checkbox>
               </Field>
+              <details className="ci-advanced">
+                <summary>{t('form.advanced')}</summary>
+                <Field label={t('form.label')}>
+                  <Input value={draft.label} placeholder={t('form.labelPlaceholder')} onChange={(v) => set({ label: v })} />
+                  <p className="ci-hint">{t('form.labelHint')}</p>
+                </Field>
+              </details>
               <div className="ci-btns ci-form-actions">
-                <Button kind="primary" loading={busy} disabled={!draft.label.trim()} onClick={() => void save()}>{t('form.save')}</Button>
+                <Button kind="primary" loading={busy} onClick={() => void save()}>{t('form.save')}</Button>
                 <Button disabled={busy} onClick={() => setDraft(null)}>{t('form.cancel')}</Button>
               </div>
             </div>
@@ -188,7 +192,7 @@ export function SettingsCard() {
             <div className="ci-btns">
               <Button kind="primary" onClick={() => setDraft({ ...EMPTY })}>{t('form.add')}</Button>
               {unusedProfiles.map((p) => (
-                <Button key={p.name} onClick={() => setDraft({ ...EMPTY, label: p.name, source: 'tccli', tccliProfile: p.name, defaultRegion: p.region ?? '' })}>
+                <Button key={p.name} onClick={() => setDraft({ ...EMPTY, source: 'tccli', tccliProfile: p.name, defaultRegion: p.region ?? '' })}>
                   {t('form.import', { name: p.name })}
                 </Button>
               ))}
