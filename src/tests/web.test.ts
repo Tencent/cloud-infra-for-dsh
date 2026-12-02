@@ -51,9 +51,6 @@ test('accounts save, edit, test and remove through dispatch', async () => {
   assert.deepEqual(empty.tccliProfiles.map((p) => p.name), ['default'])
   assert.equal(empty.writable, true)
 
-  await assert.rejects(dispatch(d, 'accounts.save', { account: { label: '  ', source: 'tccli' } }), /account name is required/)
-  assert.deepEqual(rt.accounts.list(), [])
-
   await dispatch(d, 'accounts.save', { account: { id: 'prod', label: 'Prod', defaultRegion: 'ap-guangzhou' }, secret: { secretId: 'AKIDabcdefgh1234', secretKey: 'secretkey1234' } })
   assert.ok(rt.store.records.has(storeKey('prod')))
   assert.deepEqual(saved.at(-1)?.map((a) => a.id), ['prod'])
@@ -88,6 +85,20 @@ test('accounts save, edit, test and remove through dispatch', async () => {
   assert.ok(!rt.store.records.has(storeKey('prod')))
   assert.deepEqual(rt.accounts.list().map((a) => a.id), ['local'])
   await assert.rejects(dispatch(d, 'nope', {}), /unknown method/)
+})
+
+test('accounts saved without a note are named 默认账号, 默认账号1…', async () => {
+  const { d, rt } = await deps()
+  await dispatch(d, 'accounts.save', { account: { label: '  ', source: 'tccli' } })
+  await dispatch(d, 'accounts.save', { account: { source: 'tccli' } })
+  await dispatch(d, 'accounts.save', { account: { label: '测试', source: 'tccli' } })
+  assert.deepEqual(rt.accounts.list().map((a) => [a.id, a.label]), [['tencent', '默认账号'], ['tencent-2', '默认账号1'], ['tencent-3', '测试']])
+
+  await dispatch(d, 'accounts.save', { account: { source: 'tccli' }, originalId: 'tencent' })
+  assert.equal(rt.accounts.list()[0]?.label, '默认账号', 'clearing the note of an edited account keeps its own default name')
+  await dispatch(d, 'accounts.remove', { id: 'tencent-2' })
+  await dispatch(d, 'accounts.save', { account: { source: 'tccli' } })
+  assert.deepEqual(rt.accounts.list().map((a) => [a.id, a.label]), [['tencent', '默认账号'], ['tencent-3', '测试'], ['tencent-2', '默认账号1']])
 })
 
 test('writes fail clearly without the settings service', async () => {

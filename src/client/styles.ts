@@ -99,6 +99,9 @@ body[data-ds-dark-theme] .ci-root{${TOKENS_DARK}}
 .ci-req{margin-left:2px;color:var(--ci-danger)}
 .ci-field-ctl{flex:1;min-width:0}
 .ci-form-actions{padding-left:112px}
+.ci-advanced{margin-bottom:14px}
+.ci-advanced>summary{width:max-content;margin-left:112px;margin-bottom:14px;color:var(--ci-primary);cursor:pointer;user-select:none}
+.ci-advanced:not([open])>summary{margin-bottom:0}
 
 .ci-tbar{display:flex;justify-content:flex-end;margin-bottom:10px}
 .ci-table-scroll{overflow-x:auto;overflow-y:hidden}
