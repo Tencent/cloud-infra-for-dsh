@@ -11,6 +11,7 @@ interface CallMeta {
   kind: 'cloud-call'
   ref: string
   account: string
+  accountLabel?: string | null
   service: string
   version: string | null
   action: string
@@ -93,11 +94,12 @@ export function CallToolView(props: ToolViewProps) {
   const where = meta.regions
     ? meta.failedRegions?.length ? t('tool.regionsFailed', { count: meta.regions.length, failed: meta.failedRegions.length }) : t('tool.regions', { count: meta.regions.length })
     : meta.region ?? ''
+  const account = meta.accountLabel || meta.account
   return (
-    <Shell title={`${t('tool.call')} · ${meta.service}.${meta.action}`} sub={[meta.account, where, `${meta.durationMs}ms`].filter(Boolean).join(' · ')} open={open} toggle={toggle}
+    <Shell title={`${t('tool.call')} · ${meta.service}.${meta.action}`} sub={[account, where, `${meta.durationMs}ms`].filter(Boolean).join(' · ')} open={open} toggle={toggle}
       badges={<Badge tone={riskTone}>{t(riskKey)}</Badge>}>
       <div className="ci-meta">
-        <span>{t('meta.account')}<b>{meta.account}</b></span>
+        <span>{t('meta.account')}<b>{account}</b></span>
         {where ? <span>{t('meta.region')}<b>{where}</b></span> : null}
         <span>{t('meta.version')}<b>{meta.version ?? '—'}</b></span>
         <span>RequestId<b>{meta.requestId ?? '—'}</b></span>

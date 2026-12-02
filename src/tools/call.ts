@@ -11,6 +11,7 @@ export interface CallValue {
   ref: string
   provider: string
   account: string
+  accountLabel?: string
   service: string
   version?: string
   action: string
@@ -73,6 +74,7 @@ export function callTool(rt: Runtime) {
         ref: stored.ref,
         provider: call.request.provider,
         account: call.account.id,
+        ...(call.account.label ? { accountLabel: call.account.label } : {}),
         service: call.request.service,
         version: call.request.version,
         action: call.request.action,
@@ -134,7 +136,7 @@ function renderCall(value: CallValue, maxChars: number): string {
   const where = value.regions
     ? ` · regions=${value.regions.length}${value.failedRegions?.length ? ` (failed: ${value.failedRegions.join(', ')})` : ''}`
     : value.region ? ` · region=${value.region}` : ''
-  const head = `${value.service}.${value.action} ok · ref=${value.ref} · account=${value.account} · version=${value.version ?? '-'}${where} · RequestId=${value.requestId ?? '-'} · ${value.durationMs}ms`
+  const head = `${value.service}.${value.action} ok · ref=${value.ref} · account=${value.account}${value.accountLabel ? ` (${JSON.stringify(value.accountLabel)})` : ''} · version=${value.version ?? '-'}${where} · RequestId=${value.requestId ?? '-'} · ${value.durationMs}ms`
   const tail = truncated
     ? `\n(truncated; page the full result with cloud_result ref="${value.ref}" path=… offset/limit, or render it with cloud_visualize)`
     : ''
@@ -148,6 +150,7 @@ export function callMeta(value: CallValue): JsonValue {
     ref: value.ref,
     provider: value.provider,
     account: value.account,
+    accountLabel: value.accountLabel ?? null,
     service: value.service,
     version: value.version ?? null,
     action: value.action,

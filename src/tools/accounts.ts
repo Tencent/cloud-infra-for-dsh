@@ -9,7 +9,8 @@ export async function describeAccounts(rt: Runtime, provider?: string): Promise<
 export function accountsTool(rt: Runtime) {
   return defineTool({
     name: 'cloud_accounts',
-    description: 'List configured cloud accounts: id, provider, label, default region, read-only flag and whether a credential is available. Never returns secrets.',
+    description: 'List configured cloud accounts: id, provider, label, default region, read-only flag and whether a credential is available. Never returns secrets. '
+      + 'Pass the id as "account" in cloud_call, but name accounts by their label when talking to the user.',
     parameters: {
       provider: { type: 'string', description: 'Only accounts of this provider, e.g. tencent.' },
     },
@@ -30,7 +31,7 @@ function renderAccounts(accounts: AccountInfo[]): string {
   return accounts.map((a) => {
     const flags = [
       a.provider,
-      a.label,
+      a.label && `label=${JSON.stringify(a.label)}`,
       a.defaultRegion && `region=${a.defaultRegion}`,
       a.readonly ? 'read-only' : 'read-write',
       `source=${a.source}`,
