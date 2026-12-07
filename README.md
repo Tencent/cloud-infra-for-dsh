@@ -68,6 +68,14 @@ Cloud View 只有 5 种组件，按 `items` 顺序从上到下排列：`stats`�
 
 示例数据和 Spec 在 `src/design/samples.ts`。新增组件或图表类型时在这里补充示例，测试会检查每种组件和图表类型都有示例、都能编译。
 
+## 介绍视频
+
+插件页“看看它能做什么”卡片里的介绍视频（`docs/media/intro.zh.webp`、`intro.en.webp`，由 Host 在 `/cloud-infra/media/` 提供）由 `video/intro/` 里的 [HyperFrames](https://github.com/heygen-com/hyperframes) 合成生成：HTML 写画面，GSAP 时间轴写镜头和动画，中英文通过 `lang` 变量切换。输出为 1280×720、30fps 的动画 WebP（约 4MB），这样也能直接嵌进详情页 Markdown（DSH 只接受图片，单张不超过 5MB）。详情页 Markdown 目前留空，避免和卡片里的视频重复。
+
+- `pnpm intro`：渲染两种语言，1920×1080 的 MP4 母版留在 `video/intro/out/`（不入库），WebP 写入 `docs/media/`。需要 ffmpeg 和带 WebP 支持的 Pillow。
+- 改了片中文字后先运行 `python3 video/intro/subset-fonts.py`，重新生成子集化的思源黑体（SIL OFL，许可证在 `video/intro/assets/fonts/`）。
+- 调整画面时可以用 `npx hyperframes@0.10.11 snapshot video/intro --at 3,8,12` 截取静帧检查。
+
 ## 开发
 
 ```sh
@@ -83,6 +91,6 @@ dsh plugin --profile web add link:$PWD
 
 - `lib/host.js`：Host 插件。
 - `lib/api-index/tencent/`：由 `tencentcloud-sdk-nodejs` 的类型声明生成的 API 索引，包括 0.9MB 的目录、12MB 的按产品分文件，以及由国际版 SDK 生成的 4.4MB 英文说明。
-- `lib/client.js`：Client 插件，约 45KB（gzip 约 15KB），只含插件自己的代码和样式。
+- `lib/client.js`：Client 插件，约 79KB（gzip 约 25KB），只含插件自己的代码和样式；其中设置页演示（含视图编译器和示例数据）约 25KB。
 - `lib/client.echarts.js`：ECharts chunk（只含折线、柱状、饼图），约 600KB，出现图表时才加载。
 - `lib/design-page/`：组件设计页，自带 React，由插件在 `/cloud-infra/design/` 提供；只用于本地开发，不进入 npm 包。

@@ -5,3 +5,5 @@ node_modules/
 *.log
 .env
 .env.*
+video/intro/out
+video/intro/.hyperframes

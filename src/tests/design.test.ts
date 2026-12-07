@@ -9,7 +9,7 @@ import { compileSample } from '../design/compile-sample.js'
 import { SAMPLES } from '../design/samples.js'
 import type { CompiledNode } from '../view/spec.js'
 import { CHART_TYPES, NODE_KINDS } from '../view/spec.js'
-import { createStaticHandler, DESIGN_DIR } from '../web/static.js'
+import { createStaticHandler, DESIGN_DIR, MEDIA_DIR, MEDIA_PATH } from '../web/static.js'
 
 function walk(node: CompiledNode, visit: (n: CompiledNode) => void): void {
   visit(node)
@@ -70,6 +70,25 @@ test('static handler serves files, redirects the bare mount and refuses traversa
     assert.equal((await fetch(`${base}/m/design/%2e%2e%2fsecret`)).status, 403)
     assert.equal((await fetch(`${base}/m/design/missing.js`)).status, 404)
     assert.equal((await fetch(`${base}/m/design/`, { method: 'POST' })).status, 405)
+  } finally {
+    server.close()
+  }
+})
+
+test('the media route serves the intro video in both languages', async () => {
+  const handler = createStaticHandler(MEDIA_PATH, MEDIA_DIR, 'not found\n')
+  const server: Server = createServer((req, res) => void handler(req, res))
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}${MEDIA_PATH}`
+  try {
+    for (const lang of ['zh', 'en']) {
+      const res = await fetch(`${base}/intro.${lang}.webp`, { method: 'HEAD' })
+      assert.equal(res.status, 200, lang)
+      assert.equal(res.headers.get('content-type'), 'image/webp')
+    }
+    const missing = await fetch(`${base}/nope.webp`)
+    assert.equal(missing.status, 404)
+    assert.equal(await missing.text(), 'not found\n')
   } finally {
     server.close()
   }

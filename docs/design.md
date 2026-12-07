@@ -390,6 +390,8 @@ const registry = new Map<string, ViewComponent<any>>()
   - 账号列表：来源、默认地域、只读标记、凭据的脱敏预览。
   - 新增、编辑、删除账号，以及导入 tccli profile。
   - “测试连接”按钮，腾讯云调用 `sts:GetCallerIdentity`。
+  - 页面顺序：详情页 Markdown 留空；插件区域先是“看看它能做什么”卡片，用“介绍视频 / 交互演示”两个标签切换（视频由 Host 的 `/cloud-infra/media/` 提供，开启减少动画时默认进入演示），其下是账号卡片；没有账号时账号卡片显示空状态，演示底部的“添加账号”会滚动到账号卡片并打开表单。
+  - “看看它能做什么”演示：左侧场景列表、右侧固定高度的仿 DSH 窗口（自动滚动到最新内容，窄于 720px 时场景列表变为顶部标签），按场景轮播一段模拟对话（逐字输入问题、工具调用依次完成、写操作审批、Cloud View 结果、结论），可复制问题、重播，悬停或滚出视口时暂停，`prefers-reduced-motion` 时直接显示最终画面。场景在 `src/client/demo.ts`，视图用与 `cloud_visualize` 相同的编译器生成（浏览器构建把 `@deepseek-ai/dsh-tools` 换成 `src/client/dsh-tools-shim.ts`），测试会逐个校验。
 - Host 路由 `POST /cloud-infra/api`（需要 DSH 登录，只接受 JSON，校验同源，请求体最大 64KB）。浏览器端用相对文档的路径 `cloud-infra/api`，部署在代理前缀下也能访问。`method` 取值：`state`、`accounts.save`、`accounts.remove`、`accounts.test`。
 - 持久化：DSH 0.2.2 没有 `settings.register`，改为把 `accounts`、`riskRules`、`timeoutMs`、`maxOutputChars` 声明为 `.volatile()` 配置。具体做法：
   - 写入用 `settings.update(entryId, patch)`，结果落在 profile 的 `cordis.patch.yml`。

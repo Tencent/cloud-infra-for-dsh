@@ -13,6 +13,8 @@ const ROOT = join(import.meta.dirname, '..')
 const OUT = join(ROOT, 'lib')
 const PKG = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { name: string }).name
 const minify = !process.argv.includes('--dev')
+/** The view compiler (used by the settings-page demo) needs only ToolArgsError from this Host package. */
+const BROWSER_ALIAS = { '@deepseek-ai/dsh-tools': join(ROOT, 'src/client/dsh-tools-shim.ts') }
 
 async function bundle(entry: string): Promise<string> {
   const result = await build({
@@ -23,6 +25,7 @@ async function bundle(entry: string): Promise<string> {
     platform: 'browser',
     target: 'es2020',
     external: ['react', 'react-dom'],
+    alias: BROWSER_ALIAS,
     jsx: 'transform',
     jsxFactory: 'React.createElement',
     jsxFragment: 'React.Fragment',
@@ -55,6 +58,7 @@ const testing = await build({
   target: 'node22',
   mainFields: ['module', 'main'],
   external: ['react', 'react-dom'],
+  alias: BROWSER_ALIAS,
   jsx: 'transform',
   jsxFactory: 'React.createElement',
   jsxFragment: 'React.Fragment',
@@ -74,7 +78,7 @@ const design = await build({
   platform: 'browser',
   target: 'es2020',
   chunkNames: 'chunks/[name]-[hash]',
-  alias: { '@deepseek-ai/dsh-tools': join(ROOT, 'src/design/dsh-tools-shim.ts') },
+  alias: BROWSER_ALIAS,
   jsx: 'transform',
   jsxFactory: 'React.createElement',
   jsxFragment: 'React.Fragment',

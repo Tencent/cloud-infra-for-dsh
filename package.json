@@ -26,7 +26,9 @@
     "cordis.patch.yml",
     "README.md",
     "locale",
-    "docs/plugin-detail.md"
+    "docs/plugin-detail.md",
+    "docs/plugin-detail.en.md",
+    "docs/media/*.webp"
   ],
   "keywords": [
     "dsh",
@@ -50,6 +52,7 @@
     "build:index": "node scripts/build-api-index.ts",
     "build:client": "node scripts/build-client.ts",
     "design": "npm run build && node scripts/serve-design.ts",
+    "intro": "node scripts/render-intro.ts",
     "prepack": "npm run build",
     "test": "npm run build && node --test \"lib/tests/**/*.test.js\"",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.client.json && tsc -p tsconfig.scripts.json"
