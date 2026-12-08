@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
+import { readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { getPath } from '../core/json-path.js'
 import { compileView } from '../view/compile.js'
+import { validateView } from '../view/validate.js'
 import type { CompiledChart, CompiledView, JsonValue, ViewRoot } from '../view/spec.js'
 
 interface ClientUnderTest {
@@ -19,6 +21,10 @@ interface ClientUnderTest {
   inject: string[]
   GenericToolView: (props: Record<string, unknown>) => React.ReactNode
   SettingsCard: () => React.ReactNode
+  DEMOS: Record<'zh' | 'en', { id: string; label: string; prompt: string; reply: string; view?: object; steps: { kind: string }[] }[]>
+  compileDemo: (scenario: object) => object | undefined
+  timeline: (scenario: object) => { typeStart: number; typeEnd: number; steps: { start: number; end: number }[]; viewAt: number; replyAt: number; replyEnd: number; end: number }
+  DemoCard: (props: { needAccount?: boolean }) => React.ReactNode
   setDefaultLang: (lang: 'zh' | 'en') => void
   setLocaleRuntime: (rt: object | undefined) => void
   currentLang: () => 'zh' | 'en'
@@ -46,6 +52,14 @@ test('format helpers', () => {
   assert.equal(client.formatValue(1251810746), '1251810746')
   assert.equal(client.formatValue(null), '—')
   assert.equal(client.formatValue(['a', 'b']), 'a, b')
+})
+
+test('status series are colored by tone, other series keep the palette', () => {
+  const bar = (names: string[]) => client.chartOption({ kind: 'chart', chart: 'bar', categories: ['a'], series: names.map((name) => ({ name, data: [1] })) })
+  assert.deepEqual(bar(['RUNNING', 'STOPPED', 'PENDING']).color, ['tone:success', 'tone:neutral', 'tone:warning'])
+  assert.equal(bar(['CVM', 'CBS']).color, undefined)
+  const pie = client.chartOption({ kind: 'chart', chart: 'pie', series: [], slices: [{ name: 'RUNNING', value: 3 }, { name: 'LAUNCH_FAILED', value: 1 }] })
+  assert.deepEqual(pie.color, ['tone:success', 'tone:danger'])
 })
 
 test('every component kind renders server-side', () => {
@@ -193,7 +207,7 @@ test('texts follow the DSH locale and fall back to English', () => {
     assert.match(table, /placeholder="Filter by keyword"/)
     assert.doesNotMatch(table, /[\u4e00-\u9fff]/, 'no Chinese left in the English table, including pagination')
     assert.match(table, /12 items/)
-    assert.match(html(React.createElement(client.SettingsCard)), /Cloud Infra · Cloud accounts/)
+    assert.match(html(React.createElement(client.SettingsCard)), />Cloud accounts</)
     const search = html(React.createElement(client.GenericToolView, { phase: 'start', toolName: 'cloud_api_search', callId: 'c', block: { argsRaw: '{"query":"cvm instance"}' } }))
     assert.match(search, /Search cloud APIs/)
     assert.match(search, /cvm instance/)
@@ -202,8 +216,57 @@ test('texts follow the DSH locale and fall back to English', () => {
     assert.equal(client.currentLang(), 'en')
     client.setLocaleRuntime(fake('zh'))
     assert.match(html(React.createElement(client.ViewRenderer, { view: rowsView })), /placeholder="输入关键字筛选"/)
-    assert.match(html(React.createElement(client.SettingsCard)), /Cloud Infra · 云账号/)
+    assert.match(html(React.createElement(client.SettingsCard)), />云账号</)
   } finally {
     client.setLocaleRuntime(undefined)
+  }
+})
+
+test('every demo scenario compiles through the real view pipeline', () => {
+  for (const lang of ['zh', 'en'] as const) {
+    const ids = client.DEMOS[lang].map((s) => s.id)
+    assert.deepEqual(ids, client.DEMOS.zh.map((s) => s.id), 'both languages show the same scenarios')
+    for (const s of client.DEMOS[lang]) {
+      if (s.view) {
+        assert.deepEqual(validateView({ v: 1, ...s.view } as ViewRoot), [], `${lang}/${s.id} is a valid Cloud View spec`)
+        assert.ok(client.compileDemo(s), `${lang}/${s.id} compiles`)
+      }
+      const plan = client.timeline(s)
+      const marks = [plan.typeStart, plan.typeEnd, ...plan.steps.flatMap((x) => [x.start, x.end]), plan.viewAt, plan.replyAt, plan.replyEnd, plan.end]
+      assert.deepEqual(marks, [...marks].sort((a, b) => a - b), `${lang}/${s.id} timeline only moves forward`)
+    }
+  }
+})
+
+test('without animation the demo renders its finished frame', () => {
+  try {
+    for (const lang of ['zh', 'en'] as const) {
+      client.setDefaultLang(lang)
+      const out = html(React.createElement(client.SettingsCard))
+      const first = client.DEMOS[lang][0]!
+      for (const s of client.DEMOS[lang]) assert.ok(out.includes(s.label), s.label)
+      assert.ok(out.includes(first.prompt), 'prompt fully typed')
+      assert.ok(out.includes(first.reply), 'reply shown')
+      assert.match(out, /ci-demo-view/)
+      assert.doesNotMatch(out, /ci-demo-caret|ci-demo-progress/)
+    }
+    client.setDefaultLang('zh')
+    const change = client.DEMOS.zh.find((s) => s.steps.some((x) => x.kind === 'approval'))!
+    const view = html(React.createElement(client.DemoCard, {}))
+    assert.ok(change && !view.includes(change.prompt), 'only the selected scenario is rendered')
+  } finally {
+    client.setDefaultLang('zh')
+  }
+})
+
+test('plugin detail pages are wired per language', () => {
+  for (const lang of ['zh', 'en'] as const) {
+    const locale = JSON.parse(readFileSync(new URL(`../../locale/${lang}.json`, import.meta.url), 'utf8')) as { meta: { detail: string } }
+    const doc = new URL(`../../${locale.meta.detail}`, import.meta.url)
+    const md = readFileSync(doc, 'utf8')
+    for (const [, src] of md.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) {
+      const size = statSync(new URL(src!, doc)).size
+      assert.ok(size <= 5 * 1024 * 1024, `${src} is ${size} bytes; DSH refuses detail images over 5 MB`)
+    }
   }
 })

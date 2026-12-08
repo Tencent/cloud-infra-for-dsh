@@ -39,10 +39,23 @@ function theme(el: HTMLElement, dark: boolean): Record<string, unknown> {
   }
 }
 
+/** chartOption marks status series as `tone:<tone>`; map them to the theme's status colors. */
+function resolveTones(el: HTMLElement, option: Record<string, unknown>, dark: boolean): Record<string, unknown> {
+  if (!Array.isArray(option.color)) return option
+  const tones: Record<string, string> = {
+    success: cssVar(el, '--ci-success', '#0abf5b'),
+    warning: cssVar(el, '--ci-warning', '#ff7200'),
+    danger: cssVar(el, '--ci-danger', '#e54545'),
+    info: cssVar(el, '--ci-primary', '#006eff'),
+    neutral: dark ? '#6b7a93' : '#a3acbb',
+  }
+  return { ...option, color: option.color.map((c) => (typeof c === 'string' && c.startsWith('tone:') ? tones[c.slice(5)] ?? c : c)) }
+}
+
 export function mount(el: HTMLElement, option: Record<string, unknown>, dark: boolean) {
   let chart = echarts.init(el, theme(el, dark) as never, { renderer: 'canvas' })
   let currentDark = dark
-  chart.setOption(option as never)
+  chart.setOption(resolveTones(el, option, dark) as never)
   const observer = new ResizeObserver(() => chart.resize())
   observer.observe(el)
   return {
@@ -52,7 +65,7 @@ export function mount(el: HTMLElement, option: Record<string, unknown>, dark: bo
         chart = echarts.init(el, theme(el, nextDark) as never, { renderer: 'canvas' })
         currentDark = nextDark
       }
-      chart.setOption(next as never, true)
+      chart.setOption(resolveTones(el, next, nextDark) as never, true)
     },
     resize() { chart.resize() },
     dispose() { observer.disconnect(); chart.dispose() },

@@ -2,8 +2,9 @@ import * as React from 'react'
 import { Badge, Spinner } from './renderer/index.js'
 import { Button, Card, Checkbox, Field, Input, RadioGroup, Table, Text, type Column } from './ui.js'
 import { useT } from './i18n.js'
+import { DemoCard } from './demo-card.js'
 
-const { useCallback, useEffect, useState } = React
+const { useCallback, useEffect, useRef, useState } = React
 
 /** Document-relative, so the request follows the app's mount under any proxy prefix. */
 const API_ROUTE = 'cloud-infra/api'
@@ -56,6 +57,7 @@ export function SettingsCard() {
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<Draft | null>(null)
   const [busy, setBusy] = useState(false)
+  const accountsRef = useRef<HTMLDivElement>(null)
   const [tests, setTests] = useState<Record<string, { ok: boolean; text: string } | 'running'>>({})
 
   const load = useCallback(() => {
@@ -135,71 +137,91 @@ export function SettingsCard() {
     },
   ]
 
+  const noAccounts = !!state && !state.accounts.length
+  const empty = noAccounts && !draft
+  const addButtons = state?.writable ? (
+    <div className="ci-btns">
+      <Button kind="primary" onClick={() => setDraft({ ...EMPTY })}>{t('form.add')}</Button>
+      {unusedProfiles.map((p) => (
+        <Button key={p.name} onClick={() => setDraft({ ...EMPTY, source: 'tccli', tccliProfile: p.name, defaultRegion: p.region ?? '' })}>
+          {t('form.import', { name: p.name })}
+        </Button>
+      ))}
+    </div>
+  ) : null
+  const addAccount = () => {
+    if (state?.writable) setDraft((d) => d ?? { ...EMPTY })
+    accountsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
-    <div className="ci-cfg-item ci-root">
-      <Card title={t('settings.title')} subtitle={t('settings.subtitle')}>
-        <div className="ci-col">
-          {error ? <div className="ci-err">{error}</div> : null}
-          {state && !state.writable ? <p className="ci-hint">{t('settings.unavailable')}</p> : null}
-          {state || !error ? (
-            <Table
-              columns={columns}
-              records={state?.accounts ?? []}
-              recordKey={(a) => `${a.provider}/${a.id}`}
-              empty={!state ? <><Spinner /> {t('settings.loading')}</> : t('settings.empty')}
-            />
-          ) : null}
-          {draft ? (
-            <div className="ci-form">
-              <Field label={t('form.region')}>
-                <Input value={draft.defaultRegion} placeholder="ap-guangzhou" onChange={(v) => set({ defaultRegion: v })} />
-              </Field>
-              <Field label={t('form.source')}>
-                <RadioGroup value={draft.source} onChange={(v) => set({ source: v })}
-                  options={[{ value: 'store', label: t('form.sourceStore') }, { value: 'tccli', label: t('form.sourceTccli') }]} />
-              </Field>
-              {draft.source === 'store' ? (
-                <>
-                  <Field label="SecretId">
-                    <Input value={draft.secretId} autoComplete="off" placeholder={draft.originalId ? t('form.keep') : 'AKID…'} onChange={(v) => set({ secretId: v })} />
-                  </Field>
-                  <Field label="SecretKey">
-                    <Input type="password" value={draft.secretKey} autoComplete="new-password" placeholder={draft.originalId ? t('form.keep') : ''} onChange={(v) => set({ secretKey: v })} />
-                  </Field>
-                </>
-              ) : (
-                <Field label="tccli profile">
-                  <Input value={draft.tccliProfile} list="ci-tccli-profiles" onChange={(v) => set({ tccliProfile: v })} />
-                  <datalist id="ci-tccli-profiles">{state?.tccliProfiles.map((p) => <option key={p.name} value={p.name} />)}</datalist>
-                </Field>
-              )}
-              <Field label={t('form.permission')}>
-                <Checkbox checked={draft.readonly} onChange={(v) => set({ readonly: v })}>{t('form.readonly')}</Checkbox>
-              </Field>
-              <details className="ci-advanced">
-                <summary>{t('form.advanced')}</summary>
-                <Field label={t('form.label')}>
-                  <Input value={draft.label} placeholder={t('form.labelPlaceholder')} onChange={(v) => set({ label: v })} />
-                  <p className="ci-hint">{t('form.labelHint')}</p>
-                </Field>
-              </details>
-              <div className="ci-btns ci-form-actions">
-                <Button kind="primary" loading={busy} onClick={() => void save()}>{t('form.save')}</Button>
-                <Button disabled={busy} onClick={() => setDraft(null)}>{t('form.cancel')}</Button>
+    <div className="ci-cfg-item ci-root ci-col">
+      <DemoCard needAccount={state ? !state.accounts.length : false} onAddAccount={addAccount} />
+      <div ref={accountsRef}>
+        <Card title={t('settings.title')} subtitle={t('settings.subtitle')}>
+          <div className="ci-col">
+            {error ? <div className="ci-err">{error}</div> : null}
+            {state && !state.writable ? <p className="ci-hint">{t('settings.unavailable')}</p> : null}
+            {empty ? (
+              <div className="ci-empty-state">
+                <span className="ci-empty-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M7 18a4.5 4.5 0 01-.6-8.96A6 6 0 0118 8.5a4.5 4.5 0 01-1 8.9" /><path d="M12 12v7M9 16l3 3 3-3" /></svg>
+                </span>
+                <div className="ci-empty-title">{t('settings.emptyTitle')}</div>
+                <p className="ci-hint">{t('settings.empty')}</p>
+                {addButtons}
               </div>
-            </div>
-          ) : state?.writable ? (
-            <div className="ci-btns">
-              <Button kind="primary" onClick={() => setDraft({ ...EMPTY })}>{t('form.add')}</Button>
-              {unusedProfiles.map((p) => (
-                <Button key={p.name} onClick={() => setDraft({ ...EMPTY, source: 'tccli', tccliProfile: p.name, defaultRegion: p.region ?? '' })}>
-                  {t('form.import', { name: p.name })}
-                </Button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      </Card>
+            ) : (state || !error) && !noAccounts ? (
+              <Table
+                columns={columns}
+                records={state?.accounts ?? []}
+                recordKey={(a) => `${a.provider}/${a.id}`}
+                empty={!state ? <><Spinner /> {t('settings.loading')}</> : t('settings.empty')}
+              />
+            ) : null}
+            {draft ? (
+              <div className="ci-form">
+                <Field label={t('form.region')}>
+                  <Input value={draft.defaultRegion} placeholder="ap-guangzhou" onChange={(v) => set({ defaultRegion: v })} />
+                </Field>
+                <Field label={t('form.source')}>
+                  <RadioGroup value={draft.source} onChange={(v) => set({ source: v })}
+                    options={[{ value: 'store', label: t('form.sourceStore') }, { value: 'tccli', label: t('form.sourceTccli') }]} />
+                </Field>
+                {draft.source === 'store' ? (
+                  <>
+                    <Field label="SecretId">
+                      <Input value={draft.secretId} autoComplete="off" placeholder={draft.originalId ? t('form.keep') : 'AKID…'} onChange={(v) => set({ secretId: v })} />
+                    </Field>
+                    <Field label="SecretKey">
+                      <Input type="password" value={draft.secretKey} autoComplete="new-password" placeholder={draft.originalId ? t('form.keep') : ''} onChange={(v) => set({ secretKey: v })} />
+                    </Field>
+                  </>
+                ) : (
+                  <Field label="tccli profile">
+                    <Input value={draft.tccliProfile} list="ci-tccli-profiles" onChange={(v) => set({ tccliProfile: v })} />
+                    <datalist id="ci-tccli-profiles">{state?.tccliProfiles.map((p) => <option key={p.name} value={p.name} />)}</datalist>
+                  </Field>
+                )}
+                <Field label={t('form.permission')}>
+                  <Checkbox checked={draft.readonly} onChange={(v) => set({ readonly: v })}>{t('form.readonly')}</Checkbox>
+                </Field>
+                <details className="ci-advanced">
+                  <summary>{t('form.advanced')}</summary>
+                  <Field label={t('form.label')}>
+                    <Input value={draft.label} placeholder={t('form.labelPlaceholder')} onChange={(v) => set({ label: v })} />
+                    <p className="ci-hint">{t('form.labelHint')}</p>
+                  </Field>
+                </details>
+                <div className="ci-btns ci-form-actions">
+                  <Button kind="primary" loading={busy} onClick={() => void save()}>{t('form.save')}</Button>
+                  <Button disabled={busy} onClick={() => setDraft(null)}>{t('form.cancel')}</Button>
+                </div>
+              </div>
+            ) : empty ? null : addButtons}
+          </div>
+        </Card>
+      </div>
     </div>
   )
 }

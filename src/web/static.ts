@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url'
 
 export const DESIGN_PATH = '/cloud-infra/design'
 export const DESIGN_DIR = fileURLToPath(new URL('../design-page/', import.meta.url))
+/** The intro video for the settings page; the same files the plugin detail page used to embed. */
+export const MEDIA_PATH = '/cloud-infra/media'
+export const MEDIA_DIR = fileURLToPath(new URL('../../docs/media/', import.meta.url))
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -12,10 +15,11 @@ const TYPES: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
 }
 
 /** Serve a built static directory under `mount`; `/mount` redirects to `/mount/` so relative asset URLs resolve. */
-export function createStaticHandler(mount: string, root: string) {
+export function createStaticHandler(mount: string, root: string, missing = 'not found (run `npm run build:client` to build the design page)\n') {
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { allow: 'GET, HEAD' }).end()
@@ -48,7 +52,7 @@ export function createStaticHandler(mount: string, root: string) {
       })
       res.end(req.method === 'HEAD' ? undefined : body)
     } catch {
-      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('not found (run `npm run build:client` to build the design page)\n')
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end(missing)
     }
   }
 }

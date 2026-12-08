@@ -46,11 +46,12 @@ export const zh = {
   'meta.version': '版本',
   'meta.failedRegions': '失败地域',
 
-  'settings.title': 'Cloud Infra · 云账号',
+  'settings.title': '云账号',
   'settings.subtitle': '管理 Agent 可调用的云账号。密钥保存在 DSH 凭据存储中，不进入配置文件和模型上下文。',
   'settings.unavailable': '设置服务不可用：账号只能在 profile 配置里编辑。',
   'settings.loading': '读取中…',
-  'settings.empty': '还没有账号。添加一个腾讯云账号后，Agent 就能调用云 API。',
+  'settings.emptyTitle': '还没有连接云账号',
+  'settings.empty': '填写腾讯云 SecretId / SecretKey，或导入本机的 tccli 配置，Agent 就能调用云 API。',
   'col.account': '账号',
   'col.credential': '凭据',
   'col.region': '默认地域',
@@ -85,6 +86,23 @@ export const zh = {
   'form.cancel': '取消',
   'form.add': '添加账号',
   'form.import': '导入 tccli:{name}',
+  'demo.title': '看看它能做什么',
+  'demo.subtitle': '选一个场景，看 Agent 怎样调用云 API 并展示结果。',
+  'demo.tabVideo': '介绍视频',
+  'demo.tabDemo': '交互演示',
+  'demo.videoSubtitle': '16 秒了解 Cloud Infra。',
+  'demo.videoCta': '连接腾讯云账号后，直接在对话里提问。',
+  'demo.sample': '示例数据',
+  'demo.placeholder': '问点什么…',
+  'demo.tryIt': '在对话里发送这个问题，用你自己的账号试试',
+  'demo.addAccount': '添加账号',
+  'demo.copy': '复制问题',
+  'demo.copied': '已复制',
+  'demo.replay': '重播',
+  'demo.approval': '需要你的确认',
+  'demo.approved': '已同意',
+  'demo.approve': '同意',
+  'demo.reject': '拒绝',
 } satisfies Record<string, string>
 
 export type MessageKey = keyof typeof zh
@@ -131,11 +149,12 @@ export const en = {
   'meta.version': 'Version',
   'meta.failedRegions': 'Failed regions',
 
-  'settings.title': 'Cloud Infra · Cloud accounts',
+  'settings.title': 'Cloud accounts',
   'settings.subtitle': 'Manage the cloud accounts the agent can call. Secrets stay in DSH credential storage, never in config files or the model context.',
   'settings.unavailable': 'The settings service is unavailable; accounts can only be edited in the profile config.',
   'settings.loading': 'Loading…',
-  'settings.empty': 'No accounts yet. Add a Tencent Cloud account so the agent can call cloud APIs.',
+  'settings.emptyTitle': 'No cloud account connected',
+  'settings.empty': 'Enter a Tencent Cloud SecretId / SecretKey or import a local tccli profile so the agent can call cloud APIs.',
   'col.account': 'Account',
   'col.credential': 'Credential',
   'col.region': 'Default region',
@@ -170,6 +189,23 @@ export const en = {
   'form.cancel': 'Cancel',
   'form.add': 'Add account',
   'form.import': 'Import tccli:{name}',
+  'demo.title': 'See what it can do',
+  'demo.subtitle': 'Pick a scenario to see how the agent calls cloud APIs and shows the results.',
+  'demo.tabVideo': 'Intro video',
+  'demo.tabDemo': 'Interactive demo',
+  'demo.videoSubtitle': 'Cloud Infra in 16 seconds.',
+  'demo.videoCta': 'Connect a Tencent Cloud account, then just ask in the conversation.',
+  'demo.sample': 'Sample data',
+  'demo.placeholder': 'Ask anything…',
+  'demo.tryIt': 'Send this in the conversation to try it with your own account',
+  'demo.addAccount': 'Add account',
+  'demo.copy': 'Copy question',
+  'demo.copied': 'Copied',
+  'demo.replay': 'Replay',
+  'demo.approval': 'Needs your approval',
+  'demo.approved': 'Approved',
+  'demo.approve': 'Approve',
+  'demo.reject': 'Reject',
 } satisfies Record<MessageKey, string>
 
 const MESSAGES: Record<Lang, Record<MessageKey, string>> = { zh, en }
@@ -226,7 +262,7 @@ function translator(lang: Lang): Translate {
   return (key, params) => MESSAGES[lang][key].replace(/\{(\w+)\}/g, (m, name: string) => (params && name in params ? String(params[name]) : m))
 }
 
-function useLang(): Lang {
+export function useLang(): Lang {
   return useSyncExternalStore(subscribe, currentLang, currentLang)
 }
 

@@ -15,7 +15,7 @@ import { callTool } from './tools/call.js'
 import { resultTool } from './tools/result.js'
 import { visualizeTool } from './tools/visualize.js'
 import { API_PATH, createApiHandler } from './web/api.js'
-import { createStaticHandler, DESIGN_DIR, DESIGN_PATH } from './web/static.js'
+import { createStaticHandler, DESIGN_DIR, DESIGN_PATH, MEDIA_DIR, MEDIA_PATH } from './web/static.js'
 
 export const name = 'cloud-infra'
 export const inject = ['tools']
@@ -117,5 +117,6 @@ export function apply(ctx: Context, config: Partial<Config>): void {
     })
     c.effect(() => server.register({ kind: 'exact', path: API_PATH, handler }))
     c.effect(() => server.register({ kind: 'prefix', path: DESIGN_PATH, handler: createStaticHandler(DESIGN_PATH, DESIGN_DIR) }))
+    c.effect(() => server.register({ kind: 'prefix', path: MEDIA_PATH, handler: createStaticHandler(MEDIA_PATH, MEDIA_DIR, 'not found\n') }))
   })
 }
